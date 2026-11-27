@@ -162,7 +162,7 @@ smallStepC (AtribCond b (Var v1) e1 e2, s) =
 smallStepC (Swap (Var v1) (Var v2), s) =
     (DuplaATrib (Var v1) (Var v2) (Var v2) (Var v1), s)
 smallStepC (Unless b c1 c2, s) = (If b c2 c1, s)
- -- Assert B C     --- caso B avalie para True então executa C. Caso contrário, não faz nada
+smallStepC (Assert b c, s) = (If b c Skip, s)
 
 ----------------------
 --  INTERPRETADORES
@@ -205,7 +205,7 @@ interpretadorC (c,s) = if (isFinalC c) then (c,s) else interpretadorC (smallStep
 --- Exemplos de programas para teste
 ---
 --- O ALUNO DEVE IMPLEMENTAR EXEMPLOS DE PROGRAMAS QUE USEM 
---- OS COMANDOS NOVOS PRINCIPALMENTE O TRATAMENTO DE EXCEÇÕES
+--- OS COMANDOS NOVOS
 --
 
 exSigma2 :: Memoria
@@ -334,6 +334,12 @@ testeUnlessVerdadeiro = Unless (Leq (Var "x") (Num 3))
                                 (Atrib (Var "y") (Num 1))
                                 (Atrib (Var "y") (Num 2))
 
+testeAssert :: C
+testeAssert = Assert (Igual (Var "x") (Num 3)) (Atrib (Var "y") (Num 1))
+
+testeAssertFalso :: C
+testeAssertFalso = Assert FALSE (Atrib (Var "y") (Num 1))
+
 -- Mesmo exemplo final do trabalho 1, com memoria inicial {x=3, y=0, z=0}.
 -- (x,y):=(1,2); repetir 7 vezes z:=z+1; fazer x:=x+1 enquanto x<=3;
 -- y:=(x<=4 ? y+z : 0); trocar(x,y); unless x<=y: z:=z+x, senao z:=0;
@@ -350,9 +356,8 @@ progTesteTodosComandos =
     (Seq (Unless (Leq (Var "x") (Var "y"))
                  (Atrib (Var "z") (Soma (Var "z") (Var "x")))
                  (Atrib (Var "z") (Num 0)))
-         -- Substituicao provisoria do Assert por If: aguardando retorno do professor.
-         (If (Igual (Var "z") (Num 16))
-             (Atrib (Var "z") (Soma (Var "z") (Num 1))) Skip))))))
+         (Assert (Igual (Var "z") (Num 16))
+                 (Atrib (Var "z") (Soma (Var "z") (Num 1)))))))))
 
 -- No GHCi: interpretadorC (progTesteTodosComandos, exSigma2)
 -- (Skip,[("x",9),("y",4),("z",17)])
