@@ -134,7 +134,10 @@ smallStepB (Igual e1 e2, s)    = let (el,sl) = smallStepE (e1,s)
                                      in (Igual el e2,sl)
 
 smallStepC :: (C,Memoria) -> (C,Memoria)
--- smallStepC (If b c1 c2,s)  
+smallStepC (If TRUE c1 c2, s)  = (c1, s)
+smallStepC (If FALSE c1 c2, s) = (c2, s)
+smallStepC (If b c1 c2, s)     = let (bl,sl) = smallStepB (b,s)
+                                  in (If bl c1 c2,sl)
 smallStepC (Seq Skip c2, s) = (c2, s)
 smallStepC (Seq c1 c2, s)   = let (cl,sl) = smallStepC (c1,s)
                                 in (Seq cl c2,sl)
@@ -292,6 +295,11 @@ testes =
     , ("Seq: remove Skip em passo separado", smallStepC (Seq Skip testeAtrib, exSigma2) == (testeAtrib, exSigma2))
     , ("Seq: resultado final", interpretadorC (testeAtribSeq, exSigma2) == (Skip, [("x",4),("y",7),("z",0)]))
     , ("Seq: troca de variaveis do exemplo original", interpretadorC (testec1, exSigma2) == (Skip, [("x",0),("y",3),("z",3)]))
+    , ("If: reduz somente a condicao", smallStepC (testeIfVerdadeiro, exSigma2) == (If (Igual (Num 3) (Num 3)) (Atrib (Var "y") (Num 1)) (Atrib (Var "y") (Num 2)), exSigma2))
+    , ("If: escolhe ramo em passo separado", smallStepC (If TRUE testeAtrib Skip, exSigma2) == (testeAtrib, exSigma2))
+    , ("If: ramo verdadeiro", interpretadorC (testeIfVerdadeiro, exSigma2) == (Skip, [("x",3),("y",1),("z",0)]))
+    , ("If: ramo falso", interpretadorC (testeIfFalso, exSigma2) == (Skip, [("x",3),("y",2),("z",0)]))
+    , ("If: nao executa ramo descartado", interpretadorC (If FALSE (Atrib (Var "y") (Var "ausente")) Skip, exSigma2) == (Skip, exSigma2))
     ]
 
 main :: IO ()
@@ -320,3 +328,13 @@ testeAtrib = Atrib (Var "y") (Soma (Var "x") (Num 1))
 testeAtribSeq :: C
 testeAtribSeq = Seq (Atrib (Var "x") (Num 4))
                     (Atrib (Var "y") (Soma (Var "x") (Num 3)))
+
+testeIfVerdadeiro :: C
+testeIfVerdadeiro = If (Igual (Var "x") (Num 3))
+                       (Atrib (Var "y") (Num 1))
+                       (Atrib (Var "y") (Num 2))
+
+testeIfFalso :: C
+testeIfFalso = If (Igual (Var "x") (Num 4))
+                  (Atrib (Var "y") (Num 1))
+                  (Atrib (Var "y") (Num 2))
