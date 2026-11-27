@@ -135,7 +135,9 @@ smallStepB (Igual e1 e2, s)    = let (el,sl) = smallStepE (e1,s)
 
 smallStepC :: (C,Memoria) -> (C,Memoria)
 -- smallStepC (If b c1 c2,s)  
---smallStepC (Seq c1 c2,s)  
+smallStepC (Seq Skip c2, s) = (c2, s)
+smallStepC (Seq c1 c2, s)   = let (cl,sl) = smallStepC (c1,s)
+                                in (Seq cl c2,sl)
 smallStepC (Atrib (Var x) (Num n), s) = (Skip, mudaVar s x n)
 smallStepC (Atrib (Var x) e, s)       = let (el,sl) = smallStepE (e,s)
                                           in (Atrib (Var x) el,sl)
@@ -286,6 +288,10 @@ testes =
     , ("Atrib: grava apenas o valor final", smallStepC (Atrib (Var "y") (Num 4), exSigma2) == (Skip, [("x",3),("y",4),("z",0)]))
     , ("Atrib: resultado final", interpretadorC (testeAtrib, exSigma2) == (Skip, [("x",3),("y",4),("z",0)]))
     , ("Skip: configuracao final", interpretadorC (Skip, exSigma2) == (Skip, exSigma2))
+    , ("Seq: propaga memoria do primeiro comando", smallStepC (testeAtribSeq, exSigma2) == (Seq Skip (Atrib (Var "y") (Soma (Var "x") (Num 3))), [("x",4),("y",0),("z",0)]))
+    , ("Seq: remove Skip em passo separado", smallStepC (Seq Skip testeAtrib, exSigma2) == (testeAtrib, exSigma2))
+    , ("Seq: resultado final", interpretadorC (testeAtribSeq, exSigma2) == (Skip, [("x",4),("y",7),("z",0)]))
+    , ("Seq: troca de variaveis do exemplo original", interpretadorC (testec1, exSigma2) == (Skip, [("x",0),("y",3),("z",3)]))
     ]
 
 main :: IO ()
@@ -310,3 +316,7 @@ testeIgual = Igual (Soma (Var "x") (Num 1)) (Mult (Num 2) (Num 2))
 
 testeAtrib :: C
 testeAtrib = Atrib (Var "y") (Soma (Var "x") (Num 1))
+
+testeAtribSeq :: C
+testeAtribSeq = Seq (Atrib (Var "x") (Num 4))
+                    (Atrib (Var "y") (Soma (Var "x") (Num 3)))
