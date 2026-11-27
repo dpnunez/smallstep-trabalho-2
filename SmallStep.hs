@@ -145,7 +145,8 @@ smallStepC (Atrib (Var x) (Num n), s) = (Skip, mudaVar s x n)
 smallStepC (Atrib (Var x) e, s)       = let (el,sl) = smallStepE (e,s)
                                           in (Atrib (Var x) el,sl)
 smallStepC (While b c, s) = (If b (Seq c (While b c)) Skip, s)
- -- SevenTimes C   ---- Executa o comando C 7 vezes
+smallStepC (SevenTimes c, s) =
+    (Seq c (Seq c (Seq c (Seq c (Seq c (Seq c c))))), s)
  -- DoWhile C B      ---- Do C While B: executa C enquanto B avalie para verdadeiro
  -- DuplaATrib E E E E -- recebe 2 variáveis e 2 expressões (DuplaATrib (Var v1) (Var v2) e1 e2) e faz v1:=e1 e v2:=e2
  -- AtribCond B E E E --- AtribCond b (Var v1) e1 e2: se b for verdade, então faz v1:e1, se B for falso faz v1:=e2
@@ -304,6 +305,9 @@ testes =
     , ("While: zero iteracoes", interpretadorC (While FALSE testeAtrib, exSigma2) == (Skip, exSigma2))
     , ("While: reavalia condicao a cada iteracao", interpretadorC (testeIncWhile, exSigma2) == (Skip, [("x",11),("y",0),("z",0)]))
     , ("While: fatorial original", interpretadorC (fatorial, exSigma2) == (Skip, [("x",1),("y",6),("z",0)]))
+    , ("SevenTimes: expande sete copias sem executar", smallStepC (SevenTimes testeAtrib, exSigma2) == (Seq testeAtrib (Seq testeAtrib (Seq testeAtrib (Seq testeAtrib (Seq testeAtrib (Seq testeAtrib testeAtrib))))), exSigma2))
+    , ("SevenTimes: sete incrementos", interpretadorC (testeSevenTimes, exSigma2) == (Skip, [("x",3),("y",0),("z",7)]))
+    , ("SevenTimes: corpo Skip", interpretadorC (SevenTimes Skip, exSigma2) == (Skip, exSigma2))
     ]
 
 main :: IO ()
@@ -347,3 +351,6 @@ testeIncWhile :: C
 testeIncWhile = Seq (Atrib (Var "x") (Num 0))
                     (While (Leq (Var "x") (Num 10))
                            (Atrib (Var "x") (Soma (Var "x") (Num 1))))
+
+testeSevenTimes :: C
+testeSevenTimes = SevenTimes (Atrib (Var "z") (Soma (Var "z") (Num 1)))
