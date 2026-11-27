@@ -159,7 +159,8 @@ smallStepC (DuplaATrib (Var v1) (Var v2) e1 e2, s) =
     in (DuplaATrib (Var v1) (Var v2) el e2,sl)
 smallStepC (AtribCond b (Var v1) e1 e2, s) =
     (If b (Atrib (Var v1) e1) (Atrib (Var v1) e2), s)
- --  Swap E E -- swap(x,y): troca o conteúdo das variáveis x e y 
+smallStepC (Swap (Var v1) (Var v2), s) =
+    (DuplaATrib (Var v1) (Var v2) (Var v2) (Var v1), s)
  -- Unless B C C   ---- Unless B C1 C2: se B avalia para falso, então executa C1, caso contrário, executa C2
  -- Assert B C     --- caso B avalie para True então executa C. Caso contrário, não faz nada
 
@@ -329,6 +330,9 @@ testes =
     , ("AtribCond: ramo verdadeiro", interpretadorC (testeAtribCond, exSigma2) == (Skip, [("x",3),("y",1),("z",0)]))
     , ("AtribCond: ramo falso", interpretadorC (testeAtribCondFalso, exSigma2) == (Skip, [("x",3),("y",2),("z",0)]))
     , ("AtribCond: ignora expressao descartada", interpretadorC (AtribCond TRUE (Var "y") (Num 1) (Var "ausente"), exSigma2) == (Skip, [("x",3),("y",1),("z",0)]))
+    , ("Swap: expande para atribuicao simultanea", smallStepC (testeSwap, exSigma2) == (testeDuplaAtrib, exSigma2))
+    , ("Swap: troca valores", interpretadorC (testeSwap, exSigma2) == (Skip, [("x",0),("y",3),("z",0)]))
+    , ("Swap: mesma variavel", interpretadorC (Swap (Var "x") (Var "x"), exSigma2) == (Skip, exSigma2))
     ]
 
 main :: IO ()
@@ -388,3 +392,6 @@ testeAtribCond = AtribCond (Leq (Var "x") (Num 3)) (Var "y") (Num 1) (Num 2)
 
 testeAtribCondFalso :: C
 testeAtribCondFalso = AtribCond (Leq (Num 4) (Var "x")) (Var "y") (Num 1) (Num 2)
+
+testeSwap :: C
+testeSwap = Swap (Var "x") (Var "y")
