@@ -118,7 +118,13 @@ smallStepB (Or TRUE b, s)  = (TRUE, s)
 smallStepB (Or FALSE b, s) = (b, s)
 smallStepB (Or b1 b2, s)   = let (bl,sl) = smallStepB (b1,s)
                                in (Or bl b2,sl)
---smallStepB (Leq e1 e2, s) =
+smallStepB (Leq (Num n1) (Num n2), s)
+    | n1 <= n2 = (TRUE, s)
+    | otherwise = (FALSE, s)
+smallStepB (Leq (Num n) e, s) = let (el,sl) = smallStepE (e,s)
+                                     in (Leq (Num n) el,sl)
+smallStepB (Leq e1 e2, s)    = let (el,sl) = smallStepE (e1,s)
+                                     in (Leq el e2,sl)
 --smallStepB (Igual e1 e2, s) = -- recebe duas expressões aritméticas e devolve um valor booleano dizendo se são iguais
 
 -- smallStepC :: (C,Memoria) -> (C,Memoria)
@@ -260,6 +266,11 @@ testes =
     , ("Or: False devolve a direita sem avaliar", smallStepB (Or FALSE (Not FALSE), exSigma2) == (Not FALSE, exSigma2))
     , ("Or: curto-circuito", interpretadorB (Or TRUE (Leq (Var "ausente") (Num 0)), exSigma2) == (TRUE, exSigma2))
     , ("Or: resultado final", interpretadorB (testeOr, exSigma2) == (TRUE, exSigma2))
+    , ("Leq: passo a esquerda", smallStepB (testeLeq, exSigma2) == (Leq (Soma (Num 3) (Num 1)) (Mult (Num 2) (Num 2)), exSigma2))
+    , ("Leq: passo a direita", smallStepB (Leq (Num 4) (Mult (Num 2) (Num 2)), exSigma2) == (Leq (Num 4) (Num 4), exSigma2))
+    , ("Leq: igualdade", interpretadorB (testeLeq, exSigma2) == (TRUE, exSigma2))
+    , ("Leq: menor", interpretadorB (Leq (Num 1) (Num 2), exSigma2) == (TRUE, exSigma2))
+    , ("Leq: maior", interpretadorB (Leq (Num 3) (Num 2), exSigma2) == (FALSE, exSigma2))
     ]
 
 main :: IO ()
@@ -275,3 +286,6 @@ testeAnd = And (Not FALSE) (Not TRUE)
 
 testeOr :: B
 testeOr = Or (Not TRUE) (Not FALSE)
+
+testeLeq :: B
+testeLeq = Leq (Soma (Var "x") (Num 1)) (Mult (Num 2) (Num 2))
