@@ -114,7 +114,10 @@ smallStepB (And TRUE b, s)  = (b, s)
 smallStepB (And FALSE b, s) = (FALSE, s)
 smallStepB (And b1 b2, s)  = let (bl,sl) = smallStepB (b1,s)
                                in (And bl b2,sl)
---smallStepB (Or b1 b2,s )  =
+smallStepB (Or TRUE b, s)  = (TRUE, s)
+smallStepB (Or FALSE b, s) = (b, s)
+smallStepB (Or b1 b2, s)   = let (bl,sl) = smallStepB (b1,s)
+                               in (Or bl b2,sl)
 --smallStepB (Leq e1 e2, s) =
 --smallStepB (Igual e1 e2, s) = -- recebe duas expressões aritméticas e devolve um valor booleano dizendo se são iguais
 
@@ -253,6 +256,10 @@ testes =
     , ("And: True devolve a direita sem avaliar", smallStepB (And TRUE (Not TRUE), exSigma2) == (Not TRUE, exSigma2))
     , ("And: curto-circuito", interpretadorB (And FALSE (Leq (Var "ausente") (Num 0)), exSigma2) == (FALSE, exSigma2))
     , ("And: resultado final", interpretadorB (testeAnd, exSigma2) == (FALSE, exSigma2))
+    , ("Or: passo a esquerda", smallStepB (testeOr, exSigma2) == (Or FALSE (Not FALSE), exSigma2))
+    , ("Or: False devolve a direita sem avaliar", smallStepB (Or FALSE (Not FALSE), exSigma2) == (Not FALSE, exSigma2))
+    , ("Or: curto-circuito", interpretadorB (Or TRUE (Leq (Var "ausente") (Num 0)), exSigma2) == (TRUE, exSigma2))
+    , ("Or: resultado final", interpretadorB (testeOr, exSigma2) == (TRUE, exSigma2))
     ]
 
 main :: IO ()
@@ -265,3 +272,6 @@ testeNot = Not (Not TRUE)
 
 testeAnd :: B
 testeAnd = And (Not FALSE) (Not TRUE)
+
+testeOr :: B
+testeOr = Or (Not TRUE) (Not FALSE)
