@@ -144,7 +144,7 @@ smallStepC (Seq c1 c2, s)   = let (cl,sl) = smallStepC (c1,s)
 smallStepC (Atrib (Var x) (Num n), s) = (Skip, mudaVar s x n)
 smallStepC (Atrib (Var x) e, s)       = let (el,sl) = smallStepE (e,s)
                                           in (Atrib (Var x) el,sl)
---smallStepC (While b c, s) 
+smallStepC (While b c, s) = (If b (Seq c (While b c)) Skip, s)
  -- SevenTimes C   ---- Executa o comando C 7 vezes
  -- DoWhile C B      ---- Do C While B: executa C enquanto B avalie para verdadeiro
  -- DuplaATrib E E E E -- recebe 2 variáveis e 2 expressões (DuplaATrib (Var v1) (Var v2) e1 e2) e faz v1:=e1 e v2:=e2
@@ -300,6 +300,10 @@ testes =
     , ("If: ramo verdadeiro", interpretadorC (testeIfVerdadeiro, exSigma2) == (Skip, [("x",3),("y",1),("z",0)]))
     , ("If: ramo falso", interpretadorC (testeIfFalso, exSigma2) == (Skip, [("x",3),("y",2),("z",0)]))
     , ("If: nao executa ramo descartado", interpretadorC (If FALSE (Atrib (Var "y") (Var "ausente")) Skip, exSigma2) == (Skip, exSigma2))
+    , ("While: desenrola sem avaliar condicao", smallStepC (While FALSE testeAtrib, exSigma2) == (If FALSE (Seq testeAtrib (While FALSE testeAtrib)) Skip, exSigma2))
+    , ("While: zero iteracoes", interpretadorC (While FALSE testeAtrib, exSigma2) == (Skip, exSigma2))
+    , ("While: reavalia condicao a cada iteracao", interpretadorC (testeIncWhile, exSigma2) == (Skip, [("x",11),("y",0),("z",0)]))
+    , ("While: fatorial original", interpretadorC (fatorial, exSigma2) == (Skip, [("x",1),("y",6),("z",0)]))
     ]
 
 main :: IO ()
@@ -338,3 +342,8 @@ testeIfFalso :: C
 testeIfFalso = If (Igual (Var "x") (Num 4))
                   (Atrib (Var "y") (Num 1))
                   (Atrib (Var "y") (Num 2))
+
+testeIncWhile :: C
+testeIncWhile = Seq (Atrib (Var "x") (Num 0))
+                    (While (Leq (Var "x") (Num 10))
+                           (Atrib (Var "x") (Soma (Var "x") (Num 1))))
