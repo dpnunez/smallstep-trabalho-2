@@ -105,8 +105,11 @@ smallStepE (Sub e1 e2,s)              = let (el,sl) = smallStepE (e1,s)
                                          in (Sub el e2,sl)
 
 
---smallStepB :: (B,Memoria) -> (B, Memoria)
--- smallStepB (Not b,s) 
+smallStepB :: (B,Memoria) -> (B, Memoria)
+smallStepB (Not TRUE, s)  = (FALSE, s)
+smallStepB (Not FALSE, s) = (TRUE, s)
+smallStepB (Not b, s)     = let (bl,sl) = smallStepB (b,s)
+                              in (Not bl,sl)
 --smallStepB (And b1 b2,s )  =
 --smallStepB (Or b1 b2,s )  =
 --smallStepB (Leq e1 e2, s) =
@@ -147,10 +150,8 @@ isFinalB TRUE    = True
 isFinalB FALSE   = True
 isFinalB _       = False
 
--- Descomentar quanto a função smallStepB estiver implementada:
-
---interpretadorB :: (B,Memoria) -> (B, Memoria)
---interpretadorB (b,s) = if (isFinalB b) then (b,s) else interpretadorB (smallStepB (b,s))
+interpretadorB :: (B,Memoria) -> (B, Memoria)
+interpretadorB (b,s) = if (isFinalB b) then (b,s) else interpretadorB (smallStepB (b,s))
 
 
 -- Interpretador da Linguagem Imperativa
@@ -240,9 +241,17 @@ testes =
     , ("Sub: reduz a direita quando a esquerda e numero", smallStepE (Sub (Num 5) (Soma (Num 1) (Num 1)), exSigma2) == (Sub (Num 5) (Num 2), exSigma2))
     , ("Sub: resultado final", interpretadorE (testeSub, exSigma2) == (Num 3, exSigma2))
     , ("Sub: resultado negativo", interpretadorE (Sub (Num 1) (Num 3), exSigma2) == (Num (-2), exSigma2))
+    , ("Not: True", smallStepB (Not TRUE, exSigma2) == (FALSE, exSigma2))
+    , ("Not: False", smallStepB (Not FALSE, exSigma2) == (TRUE, exSigma2))
+    , ("Not: um passo interno", smallStepB (testeNot, exSigma2) == (Not FALSE, exSigma2))
+    , ("Not: resultado final", interpretadorB (testeNot, exSigma2) == (TRUE, exSigma2))
+    , ("Booleanos: valores finais", interpretadorB (TRUE, exSigma2) == (TRUE, exSigma2) && interpretadorB (FALSE, exSigma2) == (FALSE, exSigma2))
     ]
 
 main :: IO ()
 main = do
     mapM_ (\(nome, passou) -> if passou then putStrLn ("OK: " ++ nome) else error ("FALHOU: " ++ nome)) testes
     putStrLn (show (length testes) ++ " testes passaram.")
+
+testeNot :: B
+testeNot = Not (Not TRUE)
