@@ -98,7 +98,11 @@ smallStepE (Mult (Num n) e, s)         = let (el,sl) = smallStepE (e,s)
                                          in (Mult (Num n) el, sl)
 smallStepE (Mult e1 e2,s)              = let (el,sl) = smallStepE (e1,s)
                                          in (Mult el e2,sl)
--- smallStepE (Sub e1 e2,s)              =
+smallStepE (Sub (Num n1) (Num n2), s) = (Num (n1 - n2), s)
+smallStepE (Sub (Num n) e, s)         = let (el,sl) = smallStepE (e,s)
+                                         in (Sub (Num n) el, sl)
+smallStepE (Sub e1 e2,s)              = let (el,sl) = smallStepE (e1,s)
+                                         in (Sub el e2,sl)
 
 
 --smallStepB :: (B,Memoria) -> (B, Memoria)
@@ -225,3 +229,20 @@ fatorial = (Seq (Atrib (Var "y") (Num 1))
                 (While (Not (Igual (Var "x") (Num 1)))
                        (Seq (Atrib (Var "y") (Mult (Var "y") (Var "x")))
                             (Atrib (Var "x") (Sub (Var "x") (Num 1))))))
+
+testeSub :: E
+testeSub = Sub (Soma (Var "x") (Num 2)) (Soma (Num 1) (Num 1))
+
+-- Execute todos os testes com: runghc SmallStep.hs; no GHCi, use main.
+testes :: [(String, Bool)]
+testes =
+    [ ("Sub: reduz primeiro a esquerda", smallStepE (testeSub, exSigma2) == (Sub (Soma (Num 3) (Num 2)) (Soma (Num 1) (Num 1)), exSigma2))
+    , ("Sub: reduz a direita quando a esquerda e numero", smallStepE (Sub (Num 5) (Soma (Num 1) (Num 1)), exSigma2) == (Sub (Num 5) (Num 2), exSigma2))
+    , ("Sub: resultado final", interpretadorE (testeSub, exSigma2) == (Num 3, exSigma2))
+    , ("Sub: resultado negativo", interpretadorE (Sub (Num 1) (Num 3), exSigma2) == (Num (-2), exSigma2))
+    ]
+
+main :: IO ()
+main = do
+    mapM_ (\(nome, passou) -> if passou then putStrLn ("OK: " ++ nome) else error ("FALHOU: " ++ nome)) testes
+    putStrLn (show (length testes) ++ " testes passaram.")
