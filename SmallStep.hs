@@ -157,7 +157,8 @@ smallStepC (DuplaATrib (Var v1) (Var v2) (Num n) e2, s) =
 smallStepC (DuplaATrib (Var v1) (Var v2) e1 e2, s) =
     let (el,sl) = smallStepE (e1,s)
     in (DuplaATrib (Var v1) (Var v2) el e2,sl)
- -- AtribCond B E E E --- AtribCond b (Var v1) e1 e2: se b for verdade, então faz v1:e1, se B for falso faz v1:=e2
+smallStepC (AtribCond b (Var v1) e1 e2, s) =
+    (If b (Atrib (Var v1) e1) (Atrib (Var v1) e2), s)
  --  Swap E E -- swap(x,y): troca o conteúdo das variáveis x e y 
  -- Unless B C C   ---- Unless B C1 C2: se B avalia para falso, então executa C1, caso contrário, executa C2
  -- Assert B C     --- caso B avalie para True então executa C. Caso contrário, não faz nada
@@ -324,6 +325,10 @@ testes =
     , ("DuplaATrib: troca usando memoria original", interpretadorC (testeDuplaAtrib, exSigma2) == (Skip, [("x",0),("y",3),("z",0)]))
     , ("DuplaATrib: expressoes compostas usam memoria original", interpretadorC (DuplaATrib (Var "x") (Var "y") (Soma (Var "x") (Num 1)) (Soma (Var "x") (Num 2)), exSigma2) == (Skip, [("x",4),("y",5),("z",0)]))
     , ("DuplaATrib: mesma variavel recebe o segundo valor", interpretadorC (DuplaATrib (Var "x") (Var "x") (Num 1) (Var "x"), exSigma2) == (Skip, exSigma2))
+    , ("AtribCond: expande sem avaliar", smallStepC (testeAtribCond, exSigma2) == (If (Leq (Var "x") (Num 3)) (Atrib (Var "y") (Num 1)) (Atrib (Var "y") (Num 2)), exSigma2))
+    , ("AtribCond: ramo verdadeiro", interpretadorC (testeAtribCond, exSigma2) == (Skip, [("x",3),("y",1),("z",0)]))
+    , ("AtribCond: ramo falso", interpretadorC (testeAtribCondFalso, exSigma2) == (Skip, [("x",3),("y",2),("z",0)]))
+    , ("AtribCond: ignora expressao descartada", interpretadorC (AtribCond TRUE (Var "y") (Num 1) (Var "ausente"), exSigma2) == (Skip, [("x",3),("y",1),("z",0)]))
     ]
 
 main :: IO ()
@@ -377,3 +382,9 @@ testeDoWhile = DoWhile (Atrib (Var "x") (Sub (Var "x") (Num 1)))
 
 testeDuplaAtrib :: C
 testeDuplaAtrib = DuplaATrib (Var "x") (Var "y") (Var "y") (Var "x")
+
+testeAtribCond :: C
+testeAtribCond = AtribCond (Leq (Var "x") (Num 3)) (Var "y") (Num 1) (Num 2)
+
+testeAtribCondFalso :: C
+testeAtribCondFalso = AtribCond (Leq (Num 4) (Var "x")) (Var "y") (Num 1) (Num 2)
