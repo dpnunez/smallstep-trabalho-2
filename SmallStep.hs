@@ -161,7 +161,7 @@ smallStepC (AtribCond b (Var v1) e1 e2, s) =
     (If b (Atrib (Var v1) e1) (Atrib (Var v1) e2), s)
 smallStepC (Swap (Var v1) (Var v2), s) =
     (DuplaATrib (Var v1) (Var v2) (Var v2) (Var v1), s)
- -- Unless B C C   ---- Unless B C1 C2: se B avalia para falso, então executa C1, caso contrário, executa C2
+smallStepC (Unless b c1 c2, s) = (If b c2 c1, s)
  -- Assert B C     --- caso B avalie para True então executa C. Caso contrário, não faz nada
 
 ----------------------
@@ -333,6 +333,10 @@ testes =
     , ("Swap: expande para atribuicao simultanea", smallStepC (testeSwap, exSigma2) == (testeDuplaAtrib, exSigma2))
     , ("Swap: troca valores", interpretadorC (testeSwap, exSigma2) == (Skip, [("x",0),("y",3),("z",0)]))
     , ("Swap: mesma variavel", interpretadorC (Swap (Var "x") (Var "x"), exSigma2) == (Skip, exSigma2))
+    , ("Unless: inverte os ramos do If", smallStepC (Unless FALSE testeAtrib Skip, exSigma2) == (If FALSE Skip testeAtrib, exSigma2))
+    , ("Unless: condicao falsa executa primeiro ramo", interpretadorC (testeUnless, exSigma2) == (Skip, [("x",3),("y",1),("z",0)]))
+    , ("Unless: condicao verdadeira executa segundo ramo", interpretadorC (testeUnlessVerdadeiro, exSigma2) == (Skip, [("x",3),("y",2),("z",0)]))
+    , ("Unless: nao executa ramo descartado", interpretadorC (Unless TRUE (Atrib (Var "y") (Var "ausente")) Skip, exSigma2) == (Skip, exSigma2))
     ]
 
 main :: IO ()
@@ -395,3 +399,13 @@ testeAtribCondFalso = AtribCond (Leq (Num 4) (Var "x")) (Var "y") (Num 1) (Num 2
 
 testeSwap :: C
 testeSwap = Swap (Var "x") (Var "y")
+
+testeUnless :: C
+testeUnless = Unless (Leq (Var "x") (Num 2))
+                      (Atrib (Var "y") (Num 1))
+                      (Atrib (Var "y") (Num 2))
+
+testeUnlessVerdadeiro :: C
+testeUnlessVerdadeiro = Unless (Leq (Var "x") (Num 3))
+                                (Atrib (Var "y") (Num 1))
+                                (Atrib (Var "y") (Num 2))
