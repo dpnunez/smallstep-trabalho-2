@@ -148,7 +148,15 @@ smallStepC (While b c, s) = (If b (Seq c (While b c)) Skip, s)
 smallStepC (SevenTimes c, s) =
     (Seq c (Seq c (Seq c (Seq c (Seq c (Seq c c))))), s)
 smallStepC (DoWhile c b, s) = (Seq c (While b c), s)
- -- DuplaATrib E E E E -- recebe 2 variáveis e 2 expressões (DuplaATrib (Var v1) (Var v2) e1 e2) e faz v1:=e1 e v2:=e2
+-- As duas expressoes usam a memoria original; so os valores finais sao gravados.
+smallStepC (DuplaATrib (Var v1) (Var v2) (Num n1) (Num n2), s) =
+    (Skip, mudaVar (mudaVar s v1 n1) v2 n2)
+smallStepC (DuplaATrib (Var v1) (Var v2) (Num n) e2, s) =
+    let (el,sl) = smallStepE (e2,s)
+    in (DuplaATrib (Var v1) (Var v2) (Num n) el,sl)
+smallStepC (DuplaATrib (Var v1) (Var v2) e1 e2, s) =
+    let (el,sl) = smallStepE (e1,s)
+    in (DuplaATrib (Var v1) (Var v2) el e2,sl)
  -- AtribCond B E E E --- AtribCond b (Var v1) e1 e2: se b for verdade, então faz v1:e1, se B for falso faz v1:=e2
  --  Swap E E -- swap(x,y): troca o conteúdo das variáveis x e y 
  -- Unless B C C   ---- Unless B C1 C2: se B avalia para falso, então executa C1, caso contrário, executa C2
@@ -311,6 +319,11 @@ testes =
     , ("DoWhile: expande antes de executar", smallStepC (DoWhile testeAtrib FALSE, exSigma2) == (Seq testeAtrib (While FALSE testeAtrib), exSigma2))
     , ("DoWhile: executa uma vez com condicao falsa", interpretadorC (DoWhile testeAtrib FALSE, exSigma2) == (Skip, [("x",3),("y",4),("z",0)]))
     , ("DoWhile: repete enquanto verdadeiro", interpretadorC (testeDoWhile, exSigma2) == (Skip, [("x",0),("y",0),("z",0)]))
+    , ("DuplaATrib: reduz a primeira sem gravar", smallStepC (testeDuplaAtrib, exSigma2) == (DuplaATrib (Var "x") (Var "y") (Num 0) (Var "x"), exSigma2))
+    , ("DuplaATrib: reduz a segunda sem gravar", smallStepC (DuplaATrib (Var "x") (Var "y") (Num 0) (Var "x"), exSigma2) == (DuplaATrib (Var "x") (Var "y") (Num 0) (Num 3), exSigma2))
+    , ("DuplaATrib: troca usando memoria original", interpretadorC (testeDuplaAtrib, exSigma2) == (Skip, [("x",0),("y",3),("z",0)]))
+    , ("DuplaATrib: expressoes compostas usam memoria original", interpretadorC (DuplaATrib (Var "x") (Var "y") (Soma (Var "x") (Num 1)) (Soma (Var "x") (Num 2)), exSigma2) == (Skip, [("x",4),("y",5),("z",0)]))
+    , ("DuplaATrib: mesma variavel recebe o segundo valor", interpretadorC (DuplaATrib (Var "x") (Var "x") (Num 1) (Var "x"), exSigma2) == (Skip, exSigma2))
     ]
 
 main :: IO ()
@@ -361,3 +374,6 @@ testeSevenTimes = SevenTimes (Atrib (Var "z") (Soma (Var "z") (Num 1)))
 testeDoWhile :: C
 testeDoWhile = DoWhile (Atrib (Var "x") (Sub (Var "x") (Num 1)))
                            (Leq (Num 1) (Var "x"))
+
+testeDuplaAtrib :: C
+testeDuplaAtrib = DuplaATrib (Var "x") (Var "y") (Var "y") (Var "x")
