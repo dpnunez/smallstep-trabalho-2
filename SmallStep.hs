@@ -337,6 +337,11 @@ testes =
     , ("Unless: condicao falsa executa primeiro ramo", interpretadorC (testeUnless, exSigma2) == (Skip, [("x",3),("y",1),("z",0)]))
     , ("Unless: condicao verdadeira executa segundo ramo", interpretadorC (testeUnlessVerdadeiro, exSigma2) == (Skip, [("x",3),("y",2),("z",0)]))
     , ("Unless: nao executa ramo descartado", interpretadorC (Unless TRUE (Atrib (Var "y") (Var "ausente")) Skip, exSigma2) == (Skip, exSigma2))
+    , ("Final: exemplo do Big-Step com If provisorio", interpretadorC (progTesteTodosComandos, exSigma2) == (Skip, [("x",9),("y",4),("z",17)]))
+    , ("Final: expressao original na primeira memoria", interpretadorE (progExp1, exSigma) == (Num 13, exSigma))
+    , ("Final: expressao original na segunda memoria", interpretadorE (progExp1, exSigma2) == (Num 6, exSigma2))
+    , ("Final: booleano original verdadeiro", interpretadorB (teste1, exSigma2) == (TRUE, exSigma2))
+    , ("Final: booleano original falso", interpretadorB (teste2, exSigma) == (FALSE, exSigma))
     ]
 
 main :: IO ()
@@ -409,3 +414,26 @@ testeUnlessVerdadeiro :: C
 testeUnlessVerdadeiro = Unless (Leq (Var "x") (Num 3))
                                 (Atrib (Var "y") (Num 1))
                                 (Atrib (Var "y") (Num 2))
+
+-- Mesmo exemplo final do trabalho 1, com memoria inicial {x=3, y=0, z=0}.
+-- (x,y):=(1,2); repetir 7 vezes z:=z+1; fazer x:=x+1 enquanto x<=3;
+-- y:=(x<=4 ? y+z : 0); trocar(x,y); unless x<=y: z:=z+x, senao z:=0;
+-- se z==16: z:=z+1, senao Skip. Resultado esperado: {x=9, y=4, z=17}.
+progTesteTodosComandos :: C
+progTesteTodosComandos =
+    Seq (DuplaATrib (Var "x") (Var "y") (Num 1) (Num 2))
+    (Seq (SevenTimes (Atrib (Var "z") (Soma (Var "z") (Num 1))))
+    (Seq (DoWhile (Atrib (Var "x") (Soma (Var "x") (Num 1)))
+                  (Leq (Var "x") (Num 3)))
+    (Seq (AtribCond (Leq (Var "x") (Num 4)) (Var "y")
+                    (Soma (Var "y") (Var "z")) (Num 0))
+    (Seq (Swap (Var "x") (Var "y"))
+    (Seq (Unless (Leq (Var "x") (Var "y"))
+                 (Atrib (Var "z") (Soma (Var "z") (Var "x")))
+                 (Atrib (Var "z") (Num 0)))
+         -- Substituicao provisoria do Assert por If: aguardando retorno do professor.
+         (If (Igual (Var "z") (Num 16))
+             (Atrib (Var "z") (Soma (Var "z") (Num 1))) Skip))))))
+
+-- No GHCi: interpretadorC (progTesteTodosComandos, exSigma2)
+-- (Skip,[("x",9),("y",4),("z",17)])
