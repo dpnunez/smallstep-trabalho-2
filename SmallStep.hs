@@ -133,10 +133,12 @@ smallStepB (Igual (Num n) e, s) = let (el,sl) = smallStepE (e,s)
 smallStepB (Igual e1 e2, s)    = let (el,sl) = smallStepE (e1,s)
                                      in (Igual el e2,sl)
 
--- smallStepC :: (C,Memoria) -> (C,Memoria)
+smallStepC :: (C,Memoria) -> (C,Memoria)
 -- smallStepC (If b c1 c2,s)  
 --smallStepC (Seq c1 c2,s)  
---smallStepC (Atrib (Var x) e,s) 
+smallStepC (Atrib (Var x) (Num n), s) = (Skip, mudaVar s x n)
+smallStepC (Atrib (Var x) e, s)       = let (el,sl) = smallStepE (e,s)
+                                          in (Atrib (Var x) el,sl)
 --smallStepC (While b c, s) 
  -- SevenTimes C   ---- Executa o comando C 7 vezes
  -- DoWhile C B      ---- Do C While B: executa C enquanto B avalie para verdadeiro
@@ -178,10 +180,8 @@ isFinalC :: C -> Bool
 isFinalC Skip    = True
 isFinalC _       = False
 
--- Descomentar quando a função smallStepC estiver implementada:
-
---interpretadorC :: (C,Memoria) -> (C, Memoria)
---interpretadorC (c,s) = if (isFinalC c) then (c,s) else interpretadorC (smallStepC (c,s))
+interpretadorC :: (C,Memoria) -> (C, Memoria)
+interpretadorC (c,s) = if (isFinalC c) then (c,s) else interpretadorC (smallStepC (c,s))
 
 
 --------------------------------------
@@ -282,6 +282,10 @@ testes =
     , ("Igual: igualdade", interpretadorB (testeIgual, exSigma2) == (TRUE, exSigma2))
     , ("Igual: menor", interpretadorB (Igual (Num 1) (Num 2), exSigma2) == (FALSE, exSigma2))
     , ("Igual: maior", interpretadorB (Igual (Num 3) (Num 2), exSigma2) == (FALSE, exSigma2))
+    , ("Atrib: reduz expressao sem mudar memoria", smallStepC (testeAtrib, exSigma2) == (Atrib (Var "y") (Soma (Num 3) (Num 1)), exSigma2))
+    , ("Atrib: grava apenas o valor final", smallStepC (Atrib (Var "y") (Num 4), exSigma2) == (Skip, [("x",3),("y",4),("z",0)]))
+    , ("Atrib: resultado final", interpretadorC (testeAtrib, exSigma2) == (Skip, [("x",3),("y",4),("z",0)]))
+    , ("Skip: configuracao final", interpretadorC (Skip, exSigma2) == (Skip, exSigma2))
     ]
 
 main :: IO ()
@@ -303,3 +307,6 @@ testeLeq = Leq (Soma (Var "x") (Num 1)) (Mult (Num 2) (Num 2))
 
 testeIgual :: B
 testeIgual = Igual (Soma (Var "x") (Num 1)) (Mult (Num 2) (Num 2))
+
+testeAtrib :: C
+testeAtrib = Atrib (Var "y") (Soma (Var "x") (Num 1))
